@@ -1,0 +1,41 @@
+services:
+  # Первый экземпляр приложения
+  library_1:
+    build: .
+    container_name: library_1
+    restart: unless-stopped
+    # Порт 5000 не пробрасываем наружу – доступ только через Nginx
+
+  # Второй экземпляр приложения
+  library_2:
+    build: .
+    container_name: library_2
+    restart: unless-stopped
+
+  # Reverse proxy с балансировкой
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: library_nginx
+    ports:
+      - "80:80"               # Открываем порт 80 для внешних запросов
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro   # Монтируем наш конфиг
+    depends_on:
+      - library_1
+      - library_2
+    restart: unless-stopped
+
+  # PostgreSQL – база данных (volume обязателен)
+  postgres:
+    image: postgres:16-alpine
+    container_name: library_postgres
+    environment:
+      POSTGRES_DB: librarydb
+      POSTGRES_USER: librarian
+      POSTGRES_PASSWORD: secretpassword   # Для учебных целей, в реальности используйте .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # Именованный volume для сохранности данных
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
